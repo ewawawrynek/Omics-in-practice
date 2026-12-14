@@ -564,3 +564,23 @@ pheatmap(
   main = "4d vs 0h"
 )
 
+
+# Count significantly upregulated genes at 4d
+# padj < 0.05 selects genes with significant adjusted p-values
+# log2FoldChange > 1 selects genes with more than a 2-fold increase
+# sum() counts how many genes meet both conditions
+upregulated <- sum(res_4d$padj < 0.05 &
+                     res_4d$log2FoldChange > 1, na.rm = TRUE)
+
+# Count significantly downregulated genes at 4d
+# log2FoldChange < -1 selects genes with more than a 2-fold decrease
+downregulated <- sum(res_4d$padj < 0.05 &
+                       res_4d$log2FoldChange < -1, na.rm = TRUE)
+
+# Calculate the total number of DEGs
+total_DEGs <- upregulated + downregulated
+
+# Display the results
+upregulated
+downregulated
+total_DEGs
