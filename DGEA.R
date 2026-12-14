@@ -312,6 +312,14 @@ percentVar <- round(100 * attr(pcaData, "percentVar"))
 
 
 
+# Arrange timepoints in chronological order
+# factor() converts timepoints into categories
+# levels = timepoints sets their order to 0h, 6h, 1d, 2d, 3d, 4d, 7d, 8d
+# This ensures they appear in this order in the legend
+pcaData$timepoint <- factor(pcaData$timepoint, levels = timepoints)
+
+
+
 # Plot the PCA
 # ggplot() creates the plot using the data stored in pcaData
 # aes() specifies which variables to use for the x and y axes, colors, and shapes
