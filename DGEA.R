@@ -18,7 +18,7 @@ library(pheatmap)
 # check.names = FALSE tells R to keep the original column names exactly as
 # they appear in the file
 counts <- read.delim(
-  "~/Desktop/Omics_in_practice/umi_counts.txt",
+  "~/Desktop/Omics_in_practice/RNAseq/Count_matrices/umi_counts.txt",
   row.names = 1,       
   check.names = FALSE  
 )
@@ -36,7 +36,7 @@ View(counts)
 # Barcode = the unique DNA barcode assigned to each sample
 # Sample = the corresponding sample number (1–24)
 # read.delim() reads a tab-separated text file
-samples <- read.delim("~/Desktop/Omics_in_practice/barcode_samples.tsv")
+samples <- read.delim("~/Desktop/Omics_in_practice/RNAseq/Sample_barcodes/barcode_samples.tsv")
 
 # Inspect the first six barcode–sample number pairs
 head(samples)
@@ -87,6 +87,14 @@ colnames(counts) <- paste0("Sample_", sample_numbers)
 # The columns are rearranged in the order in which their names were passed to counts[]
 # (so starting with Sample_1 and ending with Sample_24)
 counts <- counts[, paste0("Sample_", 1:24)]
+write.table(
+  counts,
+  file = "~/Desktop/Omics_in_practice/RNAseq/Count_matrices/umi_counts_sample_numbers.txt",
+  sep = "\t",
+  quote = FALSE,
+  row.names = TRUE,
+  col.names = NA
+)
 
 
 
@@ -125,7 +133,7 @@ dim(counts_filtered)
 # the column name above the Ensembl IDs (first column) empty
 write.table(
   counts_filtered,
-  file = "~/Desktop/Omics_in_practice/umi_counts_filtered.txt",
+  file = "~/Desktop/Omics_in_practice/RNAseq/Count_matrices/umi_counts_filtered.txt",
   sep = "\t",
   quote = FALSE,
   row.names = TRUE,
@@ -190,6 +198,10 @@ View(as.data.frame(res_6h))
 # 1 day vs 0 hours
 res_1d <- results(dds, contrast = c("timepoint", "1d", "0h"))
 View(as.data.frame(res_1d))
+
+# 4 days vs 0 hours
+res_4d <- results(dds, contrast = c("timepoint", "4d", "0h"))
+View(as.data.frame(res_4d))
 
 # 8 days vs 0 hours
 res_8d <- results(dds, contrast = c("timepoint", "8d", "0h"))
@@ -344,6 +356,28 @@ EnhancedVolcano(res_6h,
 
 
 
+
+# Volcano plot: 4 hours vs 0 hours
+res_4d <- results(dds, contrast = c("timepoint", "4d", "0h"))
+
+
+
+# Add gene symbols
+res_4d$gene_symbols <- unname(gene_symbols)
+
+
+
+# Volcano plot: 4 days vs 0 hours
+EnhancedVolcano(res_4d,
+                lab = res_4d$gene_symbols,
+                x = "log2FoldChange",
+                y = "padj",
+                title = "4 days vs 0 hours",
+                pCutoff = 0.05,
+                FCcutoff = 1)
+
+
+
 # Heatmap: 6 hours vs 0 hours
 # Select the 30 genes with the smallest adjusted p-values
 # order() sorts the adjusted p-values in res_6h$padj in ascending order
@@ -435,3 +469,98 @@ pheatmap(
   cluster_cols = FALSE,
   main = "6h vs 0h"
 )
+
+
+
+# Heatmap: 4 days vs 0 hours
+# Select the 30 genes with the smallest adjusted p-values
+# order() sorts the adjusted p-values in res_4d$padj in ascending order
+# It returns the row positions of the sorted genes (not the actual adjusted p-values)
+# The first position corresponds to the row position of the gene with the
+# smallest adjusted p-value
+# na.last = NA excludes genes with missing adjusted p-values
+# head(..., 30) selects the first 30 positions (the 30 genes with the smallest adjusted p-values)
+top_genes <- head(order(res_4d$padj, na.last = NA), 30)
+
+
+
+# Find E4F1
+# match() looks for E4F1 in res_4d$gene_symbols
+# It returns its row position in res_4d
+gene_of_interest <- match("E4F1", res_4d$gene_symbols)
+
+
+
+# Combine the top 30 genes with E4F1
+# c() combines their row positions into one vector
+# unique() removes duplicates if E4F1 is already among the top 30
+# So selected_genes now contains the row positions of the 30 genes with the
+# smallest adjusted p-values, plus the row position of E4F1
+selected_genes <- unique(c(top_genes, gene_of_interest))
+
+
+
+# Select the three replicates at 0h and 4d
+# Sample_1, Sample_9, and Sample_17 are the 0h samples
+# Sample_6, Sample_14, and Sample_22 are the 4d samples
+# paste0() adds "Sample_" before each number
+# So selected_samples contains: "Sample_1" "Sample_9" "Sample_17" "Sample_6"
+# "Sample_14" "Sample_22"
+selected_samples <- paste0("Sample_", c(1, 9, 17, 6, 14, 22))
+
+
+
+# Extract VST-transformed expression values
+# assay(vsd) retrieves the VST-transformed count matrix (that I created earlier
+# for PCA)
+# [selected_genes, selected_samples] selects specific rows and columns
+# selected_genes specifies the rows (the row positions of the 30 genes with the
+# smallest adjusted p-values + the row position of E4F1)
+# selected_samples specifies the columns (the six samples at 0h and 4d,
+# with 3 replicates per timepoint)
+# So heatmap_mat contains the VST-transformed expression values of the selected
+# genes (rows) in the six selected samples (columns)
+heatmap_mat <- assay(vsd)[selected_genes, selected_samples]
+
+
+
+# Replace Ensembl IDs with gene symbols for display
+# Otherwise, the heatmap would show Ensembl IDs instead of gene symbols
+# res_4d$gene_symbols[selected_genes] retrieves the gene symbols from res_4d
+# at the row positions stored in selected_genes
+# rownames(heatmap_mat) <- replaces the row names of heatmap_mat with these gene symbols
+rownames(heatmap_mat) <- res_4d$gene_symbols[selected_genes]
+
+
+
+# Retrieve sample information from metadata
+# In metadata, sample names are row names
+# [selected_samples, ...] selects the rows of our six samples
+# c("timepoint", "replicate") selects only these two columns
+# So annotation_col contains sample names as row names and timepoint and replicate as columns
+annotation_col <- metadata[selected_samples, c("timepoint", "replicate")]
+
+
+
+# factor() converts the replicate numbers (1, 2, 3) into categories
+# This allows pheatmap() to show the different replicates as separate groups
+annotation_col$replicate <- factor(annotation_col$replicate)
+
+
+
+# Generate the heatmap
+# pheatmap() creates a heatmap using the VST-transformed expression values
+# scale = "row" scales each gene separately so that its mean is 0
+# and its standard deviation is 1
+# This makes it easier to compare expression patterns between genes
+# annotation_col adds the timepoint and replicate information above the heatmap
+# cluster_cols = FALSE keeps the samples in the selected order (1, 9, 17, 6, 14, 22)
+# main sets the title of the heatmap
+pheatmap(
+  heatmap_mat,
+  scale = "row",
+  annotation_col = annotation_col,
+  cluster_cols = FALSE,
+  main = "4d vs 0h"
+)
+
