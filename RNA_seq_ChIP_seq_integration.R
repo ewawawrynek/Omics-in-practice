@@ -449,6 +449,13 @@ cm <- cor(mat, method = "spearman")
 # Display the correlation matrix
 round(cm, 3)
 
+# Rename variables for the heatmap
+colnames(cm)[colnames(cm) == "TF"] <- "E4F1"
+rownames(cm)[rownames(cm) == "TF"] <- "E4F1"
+
+colnames(cm)[colnames(cm) == "logExpr"] <- "Gene expression"
+rownames(cm)[rownames(cm) == "logExpr"] <- "Gene expression"
+
 # Create the correlation heatmap
 corrplot(
   cm,
