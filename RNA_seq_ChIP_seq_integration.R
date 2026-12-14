@@ -1,6 +1,6 @@
 # Import the original BRB-seq UMI count matrix
 counts <- read.delim(
-  "~/Desktop/Omics_in_practice/Count_matrices/umi_counts_sample_numbers.txt",
+  "~/Desktop/Omics_in_practice/RNAseq/Count_matrices/umi_counts_sample_numbers.txt",
   row.names = 1,
   check.names = FALSE
 )
@@ -28,7 +28,7 @@ colSums(counts_0h)
 
 # Import the gene-length annotation
 gene_lengths <- read.delim(
-  "~/Desktop/Omics_in_practice/ChIPseq_integration/gencode_v50_gene_lengths.tsv",
+  "~/Desktop/Omics_in_practice/ChIPseq/Results/gencode_v50_gene_lengths.tsv",
   header = FALSE,
   col.names = c("Gene", "Length_bp")
 )
@@ -162,7 +162,7 @@ sum(is.na(expression$TPM))
 # Export the mean TPM values to a tab-separated file
 write.table(
   expression,
-  file = "~/Desktop/Omics_in_practice/ChIPseq_integration/expression.tsv",
+  file = "~/Desktop/Omics_in_practice/ChIPseq/Results/expression.tsv",
   sep = "\t",
   quote = FALSE,
   row.names = FALSE
@@ -170,7 +170,7 @@ write.table(
 
 # Import the exported file to verify that it was saved correctly
 expression_check <- read.delim(
-  "~/Desktop/Omics_in_practice/ChIPseq_integration/expression.tsv"
+  "~/Desktop/Omics_in_practice/ChIPseq/Results/expression.tsv"
 )
 
 # Check the dimensions and first six rows
@@ -181,7 +181,7 @@ head(expression_check)
 all.equal(expression, expression_check)
 
 # Set the folder containing our integration files
-integration_dir <- "~/Desktop/Omics_in_practice/ChIPseq_integration"
+integration_dir <- "~/Desktop/Omics_in_practice/ChIPseq/Results"
 
 # Import the RNA-seq expression table
 expr <- read.delim(
