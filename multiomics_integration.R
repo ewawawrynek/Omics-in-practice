@@ -715,6 +715,11 @@ print(depmap_summary, n = 31)
 
 
 # 12. Visualise gene effects and dependency probabilities 
+# Install patchwork if it is not already installed
+# install.packages("patchwork")
+
+library(patchwork)
+
 # Add gene symbols to the all-model dependency data
 depmap_plot_data <- depmap_all_models |>
   dplyr::inner_join(
@@ -732,121 +737,139 @@ depmap_selected_plot <- depmap_selected |>
     )
   )
 
-# Convert gene-effect scores and dependency probabilities
-# into long format to display them in separate panels
-depmap_panels <- function(data) {
-  data |>
-    tidyr::pivot_longer(
-      cols = c(gene_effect, dependency_probability),
-      names_to = "metric",
-      values_to = "value",
-      values_drop_na = TRUE
-    ) |>
-    dplyr::mutate(
-      metric = factor(
-        metric,
-        levels = c("gene_effect", "dependency_probability")
-      )
+# Define colours for the selected cell lines
+model_colours <- c(
+  "K562" = "red3",
+  "Other selected models" = "steelblue"
+)
+
+# Define a common appearance for both panels
+depmap_theme <- ggplot2::theme_bw() +
+  ggplot2::theme(
+    axis.title = ggplot2::element_text(size = 12),
+    axis.text = ggplot2::element_text(size = 10),
+    plot.tag = ggplot2::element_text(
+      size = 14,
+      face = "bold"
     )
-}
+  )
 
-# Define reference lines for the gene-effect panel only
-effect_lines <- data.frame(
-  metric = factor(
-    "gene_effect",
-    levels = c("gene_effect", "dependency_probability")
-  ),
-  score = c(-1, -0.5, 0)
-)
 
-# Define the full range of dependency probabilities
-probability_limits <- data.frame(
-  metric = factor(
-    "dependency_probability",
-    levels = c("gene_effect", "dependency_probability")
-  ),
-  value = c(0, 1)
-)
-
-# Generate boxplots showing gene-effect scores and
-# dependency probabilities across all available cell lines
-# Highlight the six selected cell lines
-depmap_distribution_plot <- ggplot2::ggplot(
-  depmap_panels(depmap_plot_data),
-  ggplot2::aes(x = value, y = gene_symbol)
+# Panel A: Gene-effect scores 
+depmap_effect_plot <- ggplot2::ggplot(
+  depmap_plot_data,
+  ggplot2::aes(x = gene_effect, y = gene_symbol)
 ) +
   
-  # Display the full probability range from 0 to 1
-  ggplot2::geom_blank(
-    data = probability_limits,
-    mapping = ggplot2::aes(x = value),
-    inherit.aes = FALSE
-  ) +
-  
-  # Add reference lines to the gene-effect panel
+  # Add reference lines for gene-effect scores
   ggplot2::geom_vline(
-    data = effect_lines,
-    mapping = ggplot2::aes(xintercept = score),
+    xintercept = c(-1, -0.5, 0),
     linetype = "dashed",
     colour = "grey50"
   ) +
   
-  # Display distributions across all cell lines
+  # Display gene-effect distributions across all cell lines
   ggplot2::geom_boxplot(
     orientation = "y",
     fill = "grey85",
-    outlier.size = 0.5
+    outlier.size = 0.5,
+    na.rm = TRUE
   ) +
   
-  # Highlight the selected cell lines
-  # Slightly separate overlapping points vertically
+  # Highlight the six selected cell lines
   ggplot2::geom_point(
-    data = depmap_panels(depmap_selected_plot),
-    mapping = ggplot2::aes(colour = model_group),
+    data = depmap_selected_plot,
+    ggplot2::aes(colour = model_group),
     position = ggplot2::position_jitter(
       width = 0,
       height = 0.18,
       seed = 42
     ),
-    size = 2
+    size = 2,
+    na.rm = TRUE
   ) +
   
-  # Assign colours to the selected cell lines
   ggplot2::scale_colour_manual(
-    values = c(
-      "K562" = "red3",
-      "Other selected models" = "steelblue"
-    )
+    values = model_colours
   ) +
   
-  # Display gene-effect scores and dependency probabilities
-  # in two separate panels with a shared gene axis
-  ggplot2::facet_wrap(
-    ~ metric,
-    nrow = 1,
-    scales = "free_x",
-    labeller = ggplot2::as_labeller(
-      c(
-        gene_effect = "A   Chronos gene-effect score",
-        dependency_probability = "B   Dependency probability"
-      )
-    ),
-    dir = "h"
-  ) +
-  
-  # Adjust plot appearance
-  ggplot2::theme_bw() +
-  ggplot2::theme(
-    legend.position = "bottom",
-    strip.text = ggplot2::element_text(
-      face = "bold",
-      size = 12
-    )
-  ) +
   ggplot2::labs(
-    x = NULL,
+    x = "Chronos gene effect score",
     y = "Gene",
     colour = "Cell line"
+  ) +
+  
+  depmap_theme
+
+
+# Panel B: Dependency probabilities 
+depmap_probability_plot <- ggplot2::ggplot(
+  depmap_plot_data,
+  ggplot2::aes(x = dependency_probability, y = gene_symbol)
+) +
+  
+  # Display dependency probability distributions
+  # across all cell lines
+  ggplot2::geom_boxplot(
+    orientation = "y",
+    fill = "grey85",
+    outlier.size = 0.5,
+    na.rm = TRUE
+  ) +
+  
+  # Highlight the six selected cell lines
+  ggplot2::geom_point(
+    data = depmap_selected_plot,
+    ggplot2::aes(colour = model_group),
+    position = ggplot2::position_jitter(
+      width = 0,
+      height = 0.18,
+      seed = 42
+    ),
+    size = 2,
+    na.rm = TRUE
+  ) +
+  
+  ggplot2::scale_colour_manual(
+    values = model_colours
+  ) +
+  
+  # Display the full range of dependency probabilities
+  ggplot2::scale_x_continuous(
+    limits = c(0, 1),
+    breaks = seq(0, 1, 0.25)
+  ) +
+  
+  ggplot2::labs(
+    x = "Dependency probability",
+    y = NULL,
+    colour = "Cell line"
+  ) +
+  
+  depmap_theme +
+  
+  # Remove repeated gene names from the second panel
+  ggplot2::theme(
+    axis.text.y = ggplot2::element_blank(),
+    axis.ticks.y = ggplot2::element_blank()
+  )
+
+# Combine panels A and B 
+# Display both panels side by side
+# Use panel labels instead of figure titles
+# Collect the legends into one shared legend
+depmap_distribution_plot <- (
+  depmap_effect_plot + depmap_probability_plot +
+    patchwork::plot_layout(
+      ncol = 2,
+      guides = "collect"
+    ) +
+    patchwork::plot_annotation(
+      tag_levels = "A"
+    )
+) &
+  ggplot2::theme(
+    legend.position = "bottom"
   )
 
 # Display the combined plot
