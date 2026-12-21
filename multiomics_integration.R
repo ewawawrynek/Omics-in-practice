@@ -714,10 +714,10 @@ print(depmap_summary, n = 31)
 
 
 
-# 12. Visualise gene-effect distributions 
+# 12. Visualise gene effects and dependency probabilities 
 # Add gene symbols to the all-model dependency data
 depmap_plot_data <- depmap_all_models |>
-  dplyr::left_join(
+  dplyr::inner_join(
     depmap_genes,
     by = "entrez_id"
   )
@@ -732,55 +732,134 @@ depmap_selected_plot <- depmap_selected |>
     )
   )
 
-# Generate boxplots showing gene-effect distributions
-# Highlight the gene-effect scores of our selected cell lines
+# Convert gene-effect scores and dependency probabilities
+# into long format to display them in separate panels
+depmap_panels <- function(data) {
+  data |>
+    tidyr::pivot_longer(
+      cols = c(gene_effect, dependency_probability),
+      names_to = "metric",
+      values_to = "value",
+      values_drop_na = TRUE
+    ) |>
+    dplyr::mutate(
+      metric = factor(
+        metric,
+        levels = c("gene_effect", "dependency_probability")
+      )
+    )
+}
+
+# Define reference lines for the gene-effect panel only
+effect_lines <- data.frame(
+  metric = factor(
+    "gene_effect",
+    levels = c("gene_effect", "dependency_probability")
+  ),
+  score = c(-1, -0.5, 0)
+)
+
+# Define the full range of dependency probabilities
+probability_limits <- data.frame(
+  metric = factor(
+    "dependency_probability",
+    levels = c("gene_effect", "dependency_probability")
+  ),
+  value = c(0, 1)
+)
+
+# Generate boxplots showing gene-effect scores and
+# dependency probabilities across all available cell lines
+# Highlight the six selected cell lines
 depmap_distribution_plot <- ggplot2::ggplot(
-  depmap_plot_data,
-  ggplot2::aes(x = gene_symbol, y = gene_effect)
+  depmap_panels(depmap_plot_data),
+  ggplot2::aes(x = value, y = gene_symbol)
 ) +
-  ggplot2::geom_boxplot(
-    fill = "grey85",
-    outlier.size = 0.5,
-    na.rm = TRUE
+  
+  # Display the full probability range from 0 to 1
+  ggplot2::geom_blank(
+    data = probability_limits,
+    mapping = ggplot2::aes(x = value),
+    inherit.aes = FALSE
   ) +
-  ggplot2::geom_point(
-    data = depmap_selected_plot,
-    ggplot2::aes(colour = model_group),
-    size = 2,
-    na.rm = TRUE
-  ) +
-  ggplot2::geom_hline(
-    yintercept = c(-1, -0.5, 0),
+  
+  # Add reference lines to the gene-effect panel
+  ggplot2::geom_vline(
+    data = effect_lines,
+    mapping = ggplot2::aes(xintercept = score),
     linetype = "dashed",
     colour = "grey50"
   ) +
+  
+  # Display distributions across all cell lines
+  ggplot2::geom_boxplot(
+    orientation = "y",
+    fill = "grey85",
+    outlier.size = 0.5
+  ) +
+  
+  # Highlight the selected cell lines
+  # Slightly separate overlapping points vertically
+  ggplot2::geom_point(
+    data = depmap_panels(depmap_selected_plot),
+    mapping = ggplot2::aes(colour = model_group),
+    position = ggplot2::position_jitter(
+      width = 0,
+      height = 0.18,
+      seed = 42
+    ),
+    size = 2
+  ) +
+  
+  # Assign colours to the selected cell lines
   ggplot2::scale_colour_manual(
     values = c(
       "K562" = "red3",
       "Other selected models" = "steelblue"
     )
   ) +
-  ggplot2::coord_flip() +
+  
+  # Display gene-effect scores and dependency probabilities
+  # in two separate panels with a shared gene axis
+  ggplot2::facet_wrap(
+    ~ metric,
+    nrow = 1,
+    scales = "free_x",
+    labeller = ggplot2::as_labeller(
+      c(
+        gene_effect = "A   Chronos gene-effect score",
+        dependency_probability = "B   Dependency probability"
+      )
+    ),
+    dir = "h"
+  ) +
+  
+  # Adjust plot appearance
   ggplot2::theme_bw() +
+  ggplot2::theme(
+    legend.position = "bottom",
+    strip.text = ggplot2::element_text(
+      face = "bold",
+      size = 12
+    )
+  ) +
   ggplot2::labs(
-    title = "CRISPR gene-effect distributions",
-    subtitle = "Selected myeloid leukemia models compared with all models",
-    x = "Gene",
-    y = "Chronos gene-effect score",
+    x = NULL,
+    y = "Gene",
     colour = "Cell line"
   )
 
-# Display the plot
+# Display the combined plot
 print(depmap_distribution_plot)
 
-# Save the plot
+# Save the combined plot
 ggplot2::ggsave(
   filename = file.path(
     plots_dir,
-    "depmap_gene_effect_distributions.pdf"
+    "depmap_gene_effect_and_probability.pdf"
   ),
   plot = depmap_distribution_plot,
-  width = 9,
+  width = 12,
   height = 11
 )
 
@@ -813,6 +892,7 @@ classify_dependency <- function(effect, probability) {
     TRUE ~ "Unavailable"
   )
 }
+
 
 
 # 14. Classify dependency strength
