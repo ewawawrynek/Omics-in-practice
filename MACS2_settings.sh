@@ -2,6 +2,7 @@
 
 # MACS2 peak calling performed through seq2science
 # Narrow-peak calling (default MACS2 mode)
+# Q-value cutoff: 0.05 (MACS2 default)
 
 # H3K27ac
 macs2 callpeak \
