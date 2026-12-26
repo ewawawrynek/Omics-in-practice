@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 
+# MACS2 peak calling performed through seq2science
+# Narrow-peak calling (default MACS2 mode)
+
+# H3K27ac
 macs2 callpeak \
   --bdg \
   -t /scratch/ewawrynek/seq2science_student_project/results/final_bam/GRCh38-SRR094334.samtools-coordinate.bam \
@@ -13,6 +17,7 @@ macs2 callpeak \
   -g 2687508894 \
   -f BAM
 
+# H3K4me3
 macs2 callpeak \
   --bdg \
   -t /scratch/ewawrynek/seq2science_student_project/results/final_bam/GRCh38-SRR094345.samtools-coordinate.bam \
@@ -26,6 +31,7 @@ macs2 callpeak \
   -g 2568933989 \
   -f BAM
 
+# H3K27me3
 macs2 callpeak \
   --bdg \
   -t /scratch/ewawrynek/seq2science_student_project/results/final_bam/GRCh38-SRR094336.samtools-coordinate.bam \
@@ -38,3 +44,6 @@ macs2 callpeak \
   --buffer-size 10000 \
   -g 2696435452 \
   -f BAM
+
+# Exploratory broad-peak calling was also performed for H3K27me3.
+# The broad-peak results were not used for downstream integration.
